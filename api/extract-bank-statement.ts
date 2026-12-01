@@ -5,9 +5,10 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node'
 import { exigirSesion } from './_sesion.js'
 
-// Permitir hasta 60s de ejecución (default de Vercel es 10s, insuficiente con retries + PDF grande)
+// Un estado de cuenta de un mes completo (Banorte en PDF) tarda más de 2 min en
+// extraerse: con 120 s se cortaba con 504 (30-nov-2026). 300 s es el tope del plan.
 export const config = {
-  maxDuration: 120,
+  maxDuration: 300,
 }
 
 const TXT_TABULAR_PROMPT = `Eres un experto contable mexicano especializado en estados de cuenta BBVA.

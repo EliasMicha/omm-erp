@@ -2926,7 +2926,9 @@ function TabConciliacion({ bankMovements, setBankMovements, invoices, projectNam
         const isOverloaded = response.status === 529 || errMsg.toLowerCase().includes('overloaded') || errMsg.toLowerCase().includes('saturado')
         setStatus(isOverloaded
           ? '⚠ Claude API saturado. Espera 1-2 min y vuelve a subir el archivo.'
-          : 'Error: ' + errMsg)
+          : response.status === 504
+            ? '⚠ El estado de cuenta es muy largo y se acabó el tiempo. Súbelo partido (por ejemplo, la mitad del mes en cada archivo).'
+            : 'Error: ' + errMsg)
         setProcessing(false); return
       }
 
