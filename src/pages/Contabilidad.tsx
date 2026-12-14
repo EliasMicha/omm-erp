@@ -3373,8 +3373,10 @@ function TabConciliacion({ bankMovements, setBankMovements, invoices, projectNam
       const rows = movsCuenta.map(m => {
         // Find linked invoices via conciliacion_links
         const links = concLinks.filter(l => l.bank_movement_id === m.id)
-        const linkedInvs = links.map(l => invoices.find(i => i.id === l.invoice_id)).filter(Boolean)
+        const linkedInvs = links.map(l => invoices.find(i => i.id === l.invoice_id)).filter(Boolean) as Invoice[]
         const firstInv = linkedInvs[0] as Invoice | undefined
+        // Un movimiento puede traer varias facturas: se listan TODAS, sin repetir
+        const unicos = (xs: string[]) => Array.from(new Set(xs.map(x => (x || '').trim()).filter(x => !!x)))
 
         // Multi-moneda: si alguno de los links tiene tc_aplicado, mostrarlo
         const linkConTc = links.find(l => l.tc_aplicado && l.tc_aplicado > 0)
@@ -3387,12 +3389,12 @@ function TabConciliacion({ bankMovements, setBankMovements, invoices, projectNam
 
         // Proveedor: from movement field, or linked invoice emisor (if recibida), or PO supplier
         let proveedor = m.proveedor || ''
-        if (!proveedor && firstInv?.direccion === 'recibida') proveedor = firstInv.emisor_nombre || ''
+        if (!proveedor) proveedor = unicos(linkedInvs.filter(i => i.direccion === 'recibida').map(i => i.emisor_nombre || '')).join(', ')
         if (!proveedor && po?.supplier_id) proveedor = supplierMap.get(po.supplier_id) || ''
 
         // Cliente: from movement field, or linked invoice receptor (if emitida)
         let cliente = m.cliente || ''
-        if (!cliente && firstInv?.direccion === 'emitida') cliente = firstInv.receptor_nombre || ''
+        if (!cliente) cliente = unicos(linkedInvs.filter(i => i.direccion === 'emitida').map(i => i.receptor_nombre || '')).join(', ')
 
         // Proyecto: from lead or quotation assignment, or movement field
         let proyecto = ''
@@ -3401,19 +3403,21 @@ function TabConciliacion({ bankMovements, setBankMovements, invoices, projectNam
         if (!proyecto) proyecto = m.proyecto_sugerido || m.proyecto_codigo || ''
 
         // Factura number: from movement or linked invoice
-        const numFactura = m.folio_serie || (firstInv ? `${firstInv.serie || ''}${firstInv.folio || ''}` : '') || ''
+        const numFactura = linkedInvs.length > 0
+          ? unicos(linkedInvs.map(i => `${i.serie || ''}${i.folio || ''}`)).join(', ')
+          : (m.folio_serie || '')
 
         // UUID: from movement or linked invoice
-        const uuid = m.uuid_factura || firstInv?.uuid || ''
+        const uuid = unicos([...linkedInvs.map(i => i.uuid || ''), m.uuid_factura || '']).join(', ')
 
         // UUID relacionado: from linked invoice
-        const uuidRelacionado = firstInv?.uuids_relacionados?.join(', ') || firstInv?.uuid_relacionado || ''
+        const uuidRelacionado = unicos(linkedInvs.flatMap(i => (i.uuids_relacionados && i.uuids_relacionados.length > 0) ? i.uuids_relacionados : [i.uuid_relacionado || ''])).join(', ')
 
         // Tipo de factura
-        const tipoFactura = firstInv ? (CFDI_LABELS[firstInv.tipo_comprobante] || firstInv.tipo_comprobante) : ''
+        const tipoFactura = unicos(linkedInvs.map(i => CFDI_LABELS[i.tipo_comprobante] || i.tipo_comprobante || '')).join(', ')
 
         // Uso CFDI
-        const usoCfdi = m.uso_cfdi || firstInv?.receptor_uso_cfdi || ''
+        const usoCfdi = m.uso_cfdi || unicos(linkedInvs.map(i => i.receptor_uso_cfdi || '')).join(', ')
 
         // Tipo de gasto
         const tipoGasto = CAT_LABELS[m.categoria_sugerida || ''] || m.categoria_sugerida || 'Otro'
@@ -3429,6 +3433,7 @@ function TabConciliacion({ bankMovements, setBankMovements, invoices, projectNam
           'Proyecto': proyecto,
           'No. Factura': numFactura,
           'No. Orden de Compra': po ? folioOC(po) : '',
+          'Facturas vinculadas': linkedInvs.length,
           'UUID': uuid,
           'UUID Relacionado': uuidRelacionado,
           'Tipo de Factura': tipoFactura,
@@ -3459,8 +3464,9 @@ function TabConciliacion({ bankMovements, setBankMovements, invoices, projectNam
         { wch: 25 }, // Proyecto
         { wch: 15 }, // No. Factura
         { wch: 18 }, // No. OC
-        { wch: 38 }, // UUID
-        { wch: 38 }, // UUID Relacionado
+        { wch: 10 }, // Facturas vinculadas
+        { wch: 60 }, // UUID
+        { wch: 60 }, // UUID Relacionado
         { wch: 12 }, // Tipo Factura
         { wch: 12 }, // Uso CFDI
         { wch: 18 }, // Tipo Gasto
