@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { F } from '../lib/utils'
 import { Btn, Table, Th, Td, Loading, KpiCard, SectionHeader, EmptyState, Badge } from '../components/layout/UI'
-import { Users2, Calendar, Receipt, ClipboardList, BarChart3, Plus, Search, TrendingUp } from 'lucide-react'
+import { Users2, Calendar, Receipt, ClipboardList, BarChart3, Plus, Search, TrendingUp, Gift } from 'lucide-react'
 import { useIsMobile } from '../lib/useIsMobile'
 import TabCajaChica from './nomina/TabCajaChica'
 import TabAsistencia from './nomina/TabAsistencia'
@@ -10,6 +10,7 @@ import TabReportes from './nomina/TabReportes'
 import TabAusencias from './nomina/TabAusencias'
 import TabPeriodos from './nomina/TabPeriodos'
 import TabAnaliticos from './nomina/TabAnaliticos'
+import TabExtraordinarias from './nomina/TabExtraordinarias'
 
 type TipoAlta = 'SEMANAL' | 'QUINCENAL'
 
@@ -53,11 +54,12 @@ interface Employee {
   foto_url?: string | null
 }
 
-type Tab = 'empleados' | 'periodos' | 'analiticos' | 'caja_chica' | 'asistencia' | 'reportes' | 'ausencias'
+type Tab = 'empleados' | 'periodos' | 'extraordinarias' | 'analiticos' | 'caja_chica' | 'asistencia' | 'reportes' | 'ausencias'
 
 const TABS: { id: Tab; label: string; icon: any }[] = [
   { id: 'empleados', label: 'Empleados', icon: Users2 },
   { id: 'periodos', label: 'Períodos', icon: Calendar },
+  { id: 'extraordinarias', label: 'Aguinaldo y bonos', icon: Gift },
   { id: 'analiticos', label: 'Analíticos', icon: TrendingUp },
   { id: 'caja_chica', label: 'Caja Chica', icon: Receipt },
   { id: 'asistencia', label: 'Asistencia', icon: ClipboardList },
@@ -95,6 +97,7 @@ export default function Nomina() {
       </div>
       {tab === 'empleados' && <TabEmpleados />}
       {tab === 'periodos' && <TabPeriodos />}
+      {tab === 'extraordinarias' && <TabExtraordinarias />}
       {tab === 'analiticos' && <TabAnaliticos />}
       {tab === 'caja_chica' && <TabCajaChica />}
       {tab === 'asistencia' && <TabAsistencia />}
