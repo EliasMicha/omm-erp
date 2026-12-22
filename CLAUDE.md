@@ -4024,3 +4024,14 @@ Elias: *"que sea útil como un WhatsApp literalmente si lo veo en el celular… 
   - `src/lib/syscom.ts`: llamadas y tipos; `claveModelo()` = misma regla de comparación que la Edge Function.
 - **Deploy de la función:** la Mac no estaba conectada, se subió inline con `deploy_edge_function` (~21 KB). Cuando haya Mac, cotejar md5 contra `supabase/functions/syscom/index.ts`.
 - **Pendiente:** existencia/buscar en los otros cotizadores (Ilum, Elec); ligar a mano los 84 por ligar; decidir las diferencias.
+
+## 🎁 Nómina → "Aguinaldo y bonos" (2026-12-15)
+- `payroll_periods.tipo` ('ordinaria' | 'aguinaldo' | 'bono', default ordinaria) + `titulo`. Los extraordinarios llevan `frequency = NULL`: Períodos busca por frequency + period_start y nunca los abre.
+- Renglones en las columnas de siempre: `neto_a_pagar_cfdi` = transferencia, `total_efectivo_final` = efectivo. Así Finanzas, Analíticos y el MCP los cuentan sin cambios, en el mes de la fecha de pago.
+- `src/pages/nomina/TabExtraordinarias.tsx`: alta con un renglón por empleado activo, captura, "Sugerir 15 días" (aguinaldo), layouts BBVA/SPEI (`src/lib/layoutNomina.ts`, copia del formato de Períodos), Excel, efectivo entregado → `cash_movements`.
+
+## ✍️ CRM → Carta finiquito (2026-12-22, pedido de Administración)
+- Botón "Carta finiquito" junto a "Exportar PDF" en Saldo por cotización. Un PDF: carta (firma el cliente y OMM) + estado de cuenta anexo de las cotizaciones elegidas + recibo de finiquito (firma OMM).
+- `src/lib/cartaFiniquitoPdf.ts` + `src/components/CartaFiniquitoModal.tsx`.
+- `_shared/estadoCuentaPdf.ts` ganó dos opciones: `doc` (anexarse a otro PDF; su pie numera solo sus hojas) y `alResumen` (las cifras que imprime). La carta toma sus números de ahí: carta y anexo no pueden diferir. Sin esas opciones se comporta igual (MCP/WhatsApp no necesitan redeploy).
+- El texto de trabajos ejecutados es borrador editable: muchas cotizaciones migradas tienen un solo renglón ("CONTRATO 2025") y no hay detalle en la base.
