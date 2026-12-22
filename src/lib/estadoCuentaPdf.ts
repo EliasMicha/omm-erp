@@ -20,4 +20,4 @@
 //  y eso lo resuelve `supabase/functions/mcp-contabilidad/deno.json`.
 // ═══════════════════════════════════════════════════════════════════════════
 export { generarEstadoCuentaPdf } from '../../supabase/functions/_shared/estadoCuentaPdf'
-export type { EstadoCuentaInput } from '../../supabase/functions/_shared/estadoCuentaPdf'
+export type { EstadoCuentaInput, ResumenEstadoCuenta } from '../../supabase/functions/_shared/estadoCuentaPdf'

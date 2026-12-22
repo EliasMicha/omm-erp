@@ -22,6 +22,7 @@ import EstimacionesLead from '../components/EstimacionesLead'
 import LevantamientoLead from '../components/LevantamientoLead'
 import DocsLead from '../components/DocsLead'
 import ContactosExternos from '../components/ContactosExternos'
+import CartaFiniquitoModal from '../components/CartaFiniquitoModal'
 
 // ═══════════════════════════════════════════════════════════════════
 // TYPES
@@ -106,6 +107,7 @@ export default function LeadDashboard() {
   // Cotizaciones palomeadas en "Saldo por cotización" para sacar un estado de
   // cuenta PARCIAL. Vacío = el general.
   const [selEC, setSelEC] = useState<string[]>([])
+  const [cartaFiniquito, setCartaFiniquito] = useState(false)
   const [cobrarModal, setCobrarModal] = useState<any>(null) // milestone being marked as cobrado
 
   // ── RESUMEN DE INVERSION: que cotizaciones entran y que anticipo pide cada una ──
@@ -1215,6 +1217,9 @@ export default function LeadDashboard() {
             <button onClick={() => exportEstadoCuenta(selEC)} title={selEC.length ? 'Sólo las cotizaciones palomeadas, con sus cobros' : 'Todas las cotizaciones cerradas. Palomea cotizaciones abajo para sacar uno parcial.'} style={{ ...linkBtnS, padding: '4px 10px', fontSize: 11, gap: 4, color: '#2563EB', borderColor: '#2563EB44', fontWeight: selEC.length ? 600 : undefined }}>
               <Download size={12} /> {selEC.length ? `Exportar PDF · ${selEC.length} seleccionada${selEC.length === 1 ? '' : 's'}` : 'Exportar PDF'}
             </button>
+            <button onClick={() => setCartaFiniquito(true)} title="Carta finiquito + estado de cuenta + recibo, de las cotizaciones palomeadas (o de todas)" style={{ ...linkBtnS, padding: '4px 10px', fontSize: 11, gap: 4, color: '#10B981', borderColor: '#10B98144' }}>
+              <Download size={12} /> Carta finiquito
+            </button>
           </div>
         </div>
         {(() => {
@@ -1834,6 +1839,14 @@ export default function LeadDashboard() {
           </div>
         )
       })()}
+
+      {cartaFiniquito && lead && (
+        <CartaFiniquitoModal
+          lead={lead} quotations={quotations} bankMovements={bankMovements}
+          cashMovements={cashMovements} paymentAllocations={paymentAllocations}
+          seleccion={selEC} onClose={() => setCartaFiniquito(false)}
+        />
+      )}
 
       {/* Modal Plan de pagos */}
       {selectedQuotForPlan && (() => {

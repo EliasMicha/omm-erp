@@ -41,6 +41,18 @@ export interface EstadoCuentaInput {
   // Vacío o ausente = el general de siempre. Hay clientes que llevan cada
   // proyecto por separado y el general los confunde.
   soloCotizaciones?: string[]
+  // Carta finiquito (dic-2026): se arma con el estado de cuenta ANEXO dentro
+  // del mismo PDF. Con `doc`, el estado de cuenta empieza en una hoja nueva de
+  // ese documento y su pie numera solo sus propias hojas. Sin `doc`, igual que
+  // siempre. `alResumen` entrega las cifras que imprime, para que la carta use
+  // exactamente las mismas y no las recalcule por su lado.
+  doc?: jsPDF
+  alResumen?: (r: ResumenEstadoCuenta) => void
+}
+
+export interface ResumenEstadoCuenta {
+  porMoneda: { USD: { vendido: number; cobrado: number }; MXN: { vendido: number; cobrado: number } }
+  cotizaciones: { id: string; folio: string | null; name: string; specialty: string | null; cur: 'USD' | 'MXN'; total: number; cobrado: number; ultimoPago: { fecha: string; monto: number } | null }[]
 }
 
 export function generarEstadoCuentaPdf(input: EstadoCuentaInput): jsPDF {
@@ -78,7 +90,9 @@ export function generarEstadoCuentaPdf(input: EstadoCuentaInput): jsPDF {
     return items.sort((a, b) => (a.date || '').localeCompare(b.date || ''))
   }
 
-  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'letter' })
+  const doc = input.doc || new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'letter' })
+  if (input.doc) doc.addPage()
+  const primeraHoja = doc.getNumberOfPages()
   const W = doc.internal.pageSize.getWidth()
   const M = 15
   const RIGHT = W - M
@@ -145,6 +159,15 @@ export function generarEstadoCuentaPdf(input: EstadoCuentaInput): jsPDF {
     resumen[cur].cobrado += cobrado
     return { q, cur, total, cobrado, pagos }
   })
+  if (input.alResumen) {
+    input.alResumen({
+      porMoneda: { USD: { ...resumen.USD }, MXN: { ...resumen.MXN } },
+      cotizaciones: quoteData.map(d => {
+        const ult = d.pagos.length ? d.pagos[d.pagos.length - 1] : null
+        return { id: d.q.id, folio: d.q.folio || null, name: d.q.name || '', specialty: d.q.specialty || null, cur: d.cur, total: d.total, cobrado: d.cobrado, ultimoPago: ult ? { fecha: ult.date, monto: ult.monto } : null }
+      }),
+    })
+  }
 
   // Resumen: tarjetas por moneda
   const curs = (['USD', 'MXN'] as const).filter(c => resumen[c].vendido > 0 || resumen[c].cobrado > 0)
@@ -426,9 +449,11 @@ export function generarEstadoCuentaPdf(input: EstadoCuentaInput): jsPDF {
   }
 
   // Footer
-  const pageCount = doc.getNumberOfPages()
-  for (let i = 1; i <= pageCount; i++) {
-    doc.setPage(i)
+  const ultimaHoja = doc.getNumberOfPages()
+  const pageCount = ultimaHoja - primeraHoja + 1
+  for (let h = primeraHoja; h <= ultimaHoja; h++) {
+    const i = h - primeraHoja + 1
+    doc.setPage(h)
     setFill(GREEN); doc.rect(M, 270, RIGHT - M, 0.5, 'F')
     doc.setFontSize(7); setTxt(GRAY)
     doc.text(`OMM ERP · Estado de Cuenta${parcial ? ' (parcial)' : ''} · ${lead.name || ''}`, M, 274)
