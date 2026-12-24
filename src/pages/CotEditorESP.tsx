@@ -3394,61 +3394,34 @@ export default function CotEditorESP({ cotId, onBack, onSwitchVersion }: { cotId
         </span>
       </div>
 
-      {/* Areas filter bar — solo mobile (en desktop usa el sidebar) */}
-      {areas.length > 1 && isMobile && (
-        <div style={{ padding: '5px 12px', borderBottom: '1px solid #1e1e1e', display: 'flex', gap: 4, alignItems: 'center', background: '#0e0e0e', flexShrink: 0, flexWrap: 'wrap' }}>
-          {!isMobile && <span style={{ fontSize: 9, color: '#444', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.1em', marginRight: 6 }}>Áreas:</span>}
-          <button
-            onClick={() => setFilterAreaId(null)}
-            style={{
-              padding: isMobile ? '2px 6px' : '3px 9px',
-              borderRadius: 14,
-              fontSize: isMobile ? 9 : 10,
-              fontWeight: 700,
-              fontFamily: 'inherit',
-              border: '1px solid ' + (filterAreaId === null ? '#10B981' : '#333'),
-              background: filterAreaId === null ? '#10B98122' : 'transparent',
-              color: filterAreaId === null ? '#10B981' : '#888',
-              cursor: 'pointer',
-              whiteSpace: 'nowrap' as const,
-            }}
-          >Todas ({areas.length})</button>
-          {areas.map(area => {
-            const areaTot = products.filter(p => p.areaId === area.id).reduce((s, p) => s + calcLine(p).total, 0)
-            const active = filterAreaId === area.id
-            return (
-              <button
-                key={area.id}
-                onClick={() => setFilterAreaId(active ? null : area.id)}
-                title={`${area.name} — ${(config.currency === 'MXN' ? '$' : 'US$') + fmt(areaTot)}`}
-                style={{
-                  padding: isMobile ? '2px 6px' : '3px 9px',
-                  borderRadius: 14,
-                  fontSize: isMobile ? 9 : 10,
-                  fontWeight: 600,
-                  fontFamily: 'inherit',
-                  border: '1px solid ' + (active ? '#10B981' : '#2a2a2a'),
-                  background: active ? '#10B98122' : '#161616',
-                  color: active ? '#10B981' : '#aaa',
-                  cursor: 'pointer',
-                  whiteSpace: 'nowrap' as const,
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 5,
-                }}
-              >
-                <span style={isMobile ? { maxWidth: 150, overflow: 'hidden', textOverflow: 'ellipsis' } : undefined}>{isMobile ? area.name.split(/\s+[—–-]\s+/)[0] : area.name}</span>
-                <span style={{ fontSize: 8, color: active ? '#10B981' : '#666', fontWeight: 500 }}>{(config.currency === 'MXN' ? '$' : 'US$') + areaTot.toFixed(0)}</span>
-              </button>
-            )
-          })}
-          {filterAreaId && (
-            <span style={{ marginLeft: 6, fontSize: 9, color: '#D97706', fontStyle: 'italic' as const }}>
-              · Mostrando solo 1 área. Click "Todas" para ver el proyecto completo.
-            </span>
-          )}
-        </div>
-      )}
+      {/* Áreas — solo celular (en escritorio usa el sidebar). Un menú
+          desplegable: con muchas áreas los botones tapaban media pantalla. */}
+      {areas.length > 1 && isMobile && (() => {
+        const sim = config.currency === 'MXN' ? '$' : 'US$'
+        const totArea = (id: string) => products.filter(p => p.areaId === id).reduce((s, p) => s + calcLine(p).total, 0)
+        return (
+          <div style={{ padding: '6px 12px', borderBottom: '1px solid #1e1e1e', display: 'flex', gap: 8, alignItems: 'center', background: '#0e0e0e', flexShrink: 0 }}>
+            <span style={{ fontSize: 11, color: '#666', fontWeight: 600, flexShrink: 0 }}>Área</span>
+            <select
+              value={filterAreaId || ''}
+              onChange={e => setFilterAreaId(e.target.value || null)}
+              style={{
+                flex: 1, minWidth: 0, padding: '7px 10px', borderRadius: 8, fontSize: 16, fontFamily: 'inherit',
+                background: filterAreaId ? '#10B98118' : '#161616',
+                border: '1px solid ' + (filterAreaId ? '#10B98166' : '#2a2a2a'),
+                color: filterAreaId ? '#10B981' : '#ddd',
+              }}
+            >
+              <option value="">Todas ({areas.length})</option>
+              {areas.map(area => (
+                <option key={area.id} value={area.id}>
+                  {area.name.split(/\s+[—–-]\s+/)[0]} · {sim + totArea(area.id).toFixed(0)}
+                </option>
+              ))}
+            </select>
+          </div>
+        )
+      })()}
 
       {/* Content */}
       <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : (areas.length > 1 ? '190px 1fr 260px' : '1fr 260px'), flex: 1, overflow: 'hidden' }}>
