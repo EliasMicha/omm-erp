@@ -4040,3 +4040,8 @@ Elias: *"que sea útil como un WhatsApp literalmente si lo veo en el celular… 
 - Supabase avisó `rls_disabled_in_public` en `catalog_products_respaldo_lutron_20261222`: un `create table … as select` NO hereda RLS, así que quedó legible y editable con la llave anon (costos y precios de 129 productos Lutron).
 - Arreglado: RLS prendida y `revoke all … from anon, authenticated` en esa y en todas las `*_respaldo_*` (las demás ya tenían RLS sin políticas).
 - **Regla:** todo respaldo se crea y en la misma llamada lleva `alter table … enable row level security; revoke all on … from anon, authenticated;`.
+
+## 💱 Cobranza: TC fijo (2026-12-29)
+- Tabla nueva `erp_ajustes` (clave → valor jsonb): leen todos los usuarios reales; escriben solo Administración/DG. Migración `20261229_erp_ajustes.sql`.
+- Primer uso: `tc_cobranza`, el TC general de Cobranza. Si no existe, se usa `tcForYear` del año en curso.
+- Si el TC en pantalla difiere del default, aparecen "Fijar X como TC default" y "volver a X".
