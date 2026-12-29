@@ -80,6 +80,10 @@ export default function Cobranza() {
   const [obraTrack, setObraTrack] = useState<Record<string, any>>({})
   const [view, setView] = useState<'detalle' | 'programacion'>('detalle')
   const [tc, setTc] = useState(tcForYear(new Date().getFullYear()))
+  // TC fijo (default) guardado en erp_ajustes; si el TC en pantalla difiere, aparece "Fijar como default".
+  const [tcDefault, setTcDefault] = useState(tcForYear(new Date().getFullYear()))
+  const [tcGuardando, setTcGuardando] = useState(false)
+  const [tcMsg, setTcMsg] = useState('')
   const [expanded, setExpanded] = useState<Set<string>>(new Set())
   const [showFin, setShowFin] = useState(false)
   const [draft, setDraft] = useState<{ L: LeadRow; subject: string; text: string } | null>(null)
@@ -88,6 +92,23 @@ export default function Cobranza() {
   const [gmailBusy, setGmailBusy] = useState(false)
   const [gmailMsg, setGmailMsg] = useState<{ ok: boolean; text: string; url?: string } | null>(null)
   const [gmailConn, setGmailConn] = useState<boolean | null>(null)  // null = aún no se sabe
+
+  useEffect(() => {
+    supabase.from('erp_ajustes').select('valor').eq('clave', 'tc_cobranza').maybeSingle().then(({ data }) => {
+      const v = Number((data as any)?.valor)
+      if (v > 0) { setTcDefault(v); setTc(v) }
+    })
+  }, [])
+
+  async function fijarTcDefault() {
+    if (!(tc > 0)) return
+    setTcGuardando(true); setTcMsg('')
+    const { error } = await supabase.from('erp_ajustes').upsert({ clave: 'tc_cobranza', valor: tc, updated_at: new Date().toISOString() }, { onConflict: 'clave' })
+    setTcGuardando(false)
+    if (error) { setTcMsg(/row-level|permission/i.test(error.message) ? 'Solo Administración o DG pueden cambiar el TC fijo' : 'No se guardó: ' + error.message); return }
+    setTcDefault(tc); setTcMsg('TC fijo actualizado')
+    setTimeout(() => setTcMsg(''), 2500)
+  }
 
   useEffect(() => {
     fetch('/api/gmail?action=status').then(r => r.json()).then(j => setGmailConn(!!j.connected)).catch(() => setGmailConn(false))
@@ -489,10 +510,23 @@ export default function Cobranza() {
             <button onClick={() => setView('detalle')} style={tabBtn(view === 'detalle')}>Detalle</button>
             <button onClick={() => setView('programacion')} style={tabBtn(view === 'programacion')}>Programación mensual</button>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14, flexWrap: 'wrap' }}>
             <span style={{ fontSize: 11, color: '#666' }}>TC general USD→MXN:</span>
             <input type="number" step="0.1" value={tc} onChange={e => setTc(parseFloat(e.target.value) || tc)}
               style={{ width: 70, background: '#0e0e0e', border: '1px solid #333', borderRadius: 6, color: '#fff', fontSize: isMobile ? 16 : 12, padding: '4px 8px', fontFamily: 'inherit' }} />
+            {Math.abs(tc - tcDefault) > 0.00001 ? (<>
+              <button onClick={fijarTcDefault} disabled={tcGuardando}
+                style={{ background: '#57FF9A', color: '#0a0a0a', border: 'none', borderRadius: 6, fontSize: 11, fontWeight: 600, padding: '5px 10px', cursor: 'pointer', fontFamily: 'inherit', opacity: tcGuardando ? 0.6 : 1 }}>
+                {tcGuardando ? 'Guardando…' : `Fijar ${tc} como TC default`}
+              </button>
+              <button onClick={() => { setTc(tcDefault); setTcMsg('') }}
+                style={{ background: 'none', border: 'none', color: '#888', fontSize: 11, cursor: 'pointer', fontFamily: 'inherit', textDecoration: 'underline' }}>
+                volver a {tcDefault}
+              </button>
+            </>) : (
+              <span style={{ fontSize: 11, color: '#555' }}>default</span>
+            )}
+            {tcMsg && <span style={{ fontSize: 11, color: tcMsg.startsWith('TC fijo') ? '#57FF9A' : '#EF4444' }}>{tcMsg}</span>}
           </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: isMobile ? 'minmax(0,1fr) minmax(0,1fr)' : 'repeat(4, 1fr)', gap: isMobile ? 8 : 10, marginBottom: isMobile ? 14 : 20 }}>
