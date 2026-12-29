@@ -4035,3 +4035,8 @@ Elias: *"que sea útil como un WhatsApp literalmente si lo veo en el celular… 
 - `src/lib/cartaFiniquitoPdf.ts` + `src/components/CartaFiniquitoModal.tsx`.
 - `_shared/estadoCuentaPdf.ts` ganó dos opciones: `doc` (anexarse a otro PDF; su pie numera solo sus hojas) y `alResumen` (las cifras que imprime). La carta toma sus números de ahí: carta y anexo no pueden diferir. Sin esas opciones se comporta igual (MCP/WhatsApp no necesitan redeploy).
 - El texto de trabajos ejecutados es borrador editable: muchas cotizaciones migradas tienen un solo renglón ("CONTRATO 2025") y no hay detalle en la base.
+
+## 🔒 Tablas de respaldo SIEMPRE con RLS (2026-12-29)
+- Supabase avisó `rls_disabled_in_public` en `catalog_products_respaldo_lutron_20261222`: un `create table … as select` NO hereda RLS, así que quedó legible y editable con la llave anon (costos y precios de 129 productos Lutron).
+- Arreglado: RLS prendida y `revoke all … from anon, authenticated` en esa y en todas las `*_respaldo_*` (las demás ya tenían RLS sin políticas).
+- **Regla:** todo respaldo se crea y en la misma llamada lleva `alter table … enable row level security; revoke all on … from anon, authenticated;`.
