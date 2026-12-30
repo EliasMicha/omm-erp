@@ -4045,3 +4045,4 @@ Elias: *"que sea útil como un WhatsApp literalmente si lo veo en el celular… 
 - Tabla nueva `erp_ajustes` (clave → valor jsonb): leen todos los usuarios reales; escriben solo Administración/DG. Migración `20261229_erp_ajustes.sql`.
 - Primer uso: `tc_cobranza`, el TC general de Cobranza. Si no existe, se usa `tcForYear` del año en curso.
 - Si el TC en pantalla difiere del default, aparecen "Fijar X como TC default" y "volver a X".
+- CRM usa la misma tabla con `tc_crm` (componente compartido `src/lib/tcFijo.tsx`: `useTcFijo` + `BotonTcFijo`). Manda en "Todos" y en el año en curso o futuros; los años pasados conservan su TC histórico de `fx.ts` y no muestran el botón.
