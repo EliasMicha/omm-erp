@@ -10,6 +10,7 @@ import { DOC_TIPOS, guardarDocLead } from '../components/DocsLead'
 import { Plus, X, Search, Trash2, Save, Sparkles, ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react'
 import { SPECIALTY_CONFIG } from '../lib/utils'
 import { tcForYear, DEFAULT_TC } from '../lib/fx'
+import { useTcFijo, BotonTcFijo } from '../lib/tcFijo'
 import { ProjectLine } from '../types'
 import { useAuth } from '../contexts/AuthContext'
 import { soloVigentes } from '../lib/versionesCotizacion'
@@ -1325,10 +1326,15 @@ export default function CRM() {
   useEffect(() => { load() }, [])
   // El TC de display sigue al año seleccionado: 2025→19.57 (real), 2026→18 (provisional).
   // Vista "todos" usa el default. El usuario puede override manual en el input.
+  // TC fijo (erp_ajustes 'tc_crm'): manda en "todos" y en el año en curso o futuros.
+  // Los años pasados conservan su TC histórico de fx.ts.
+  const anioActual = new Date().getFullYear()
+  const usaTcFijo = filterYear === 'todos' || (filterYear as number) >= anioActual
+  const { tcDefault: tcFijo, setTcDefault: setTcFijo } = useTcFijo('tc_crm', v => { if (usaTcFijo) setTc(v) })
+  const tcEsperado = usaTcFijo && tcFijo ? tcFijo : (filterYear !== 'todos' ? tcForYear(filterYear as number) : DEFAULT_TC)
   useEffect(() => {
-    if (filterYear !== 'todos') setTc(tcForYear(filterYear as number))
-    else setTc(DEFAULT_TC)
-  }, [filterYear])
+    setTc(tcEsperado)
+  }, [filterYear, tcFijo])  // eslint-disable-line react-hooks/exhaustive-deps
 
   async function changeProbability(id: string, prob: number | null) {
     setLeads(prev => prev.map(l => l.id === id ? { ...l, close_probability: prob ?? undefined } : l))
@@ -1557,6 +1563,9 @@ Devuelve solo el JSON, sin explicaciones. Si no hay filtro para un campo, omitel
         <span style={{ fontSize: 10, color: '#555', marginLeft: 8 }}>TC:</span>
         <input type="number" value={tc} step={0.1} onChange={e => setTc(parseFloat(e.target.value) || DEFAULT_TC)}
           style={{ width: 55, padding: '3px 6px', background: '#1a1a1a', border: '1px solid #333', borderRadius: 4, color: '#ccc', fontSize: 11, fontFamily: 'inherit', textAlign: 'right' }} />
+        {usaTcFijo
+          ? <BotonTcFijo clave="tc_crm" tc={tc} tcDefault={tcEsperado} onGuardado={v => setTcFijo(v)} onVolver={() => setTc(tcEsperado)} />
+          : <span style={{ fontSize: 10, color: '#555' }}>TC histórico {filterYear}</span>}
         <span style={{ fontSize: 10, color: '#444' }}>Estimados en MXN · Cotizados en USD</span>
       </div>
 
